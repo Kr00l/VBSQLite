@@ -1,6 +1,9 @@
 List of revisions:
 
 23-Dec-2026
+- Revision update. (Version 1.2.62)
+
+23-Dec-2026
 - Revision update. (Version 1.2.61)
 
 13-Nov-2026
