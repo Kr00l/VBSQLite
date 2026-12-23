@@ -46,6 +46,11 @@ Private Declare Function HeapAlloc Lib "kernel32" (ByVal hHeap As Long, ByVal dw
 Private Declare Function GetProcessHeap Lib "kernel32" () As Long
 Private Declare Function WideCharToMultiByte Lib "kernel32" (ByVal CodePage As Long, ByVal dwFlags As Long, ByVal lpWideCharStr As Long, ByVal cchWideChar As Long, ByVal lpMultiByteStr As Long, ByVal cbMultiByte As Long, ByVal lpDefaultChar As Long, ByVal lpUsedDefaultChar As Long) As Long
 #End If
+#If Win64 Then
+Private Const SA_PVDATA_OFFSET As Long = 16
+#Else
+Private Const SA_PVDATA_OFFSET As Long = 12
+#End If
 Private Const VT_BYREF As Integer = &H4000
 Private Const VT_I8 As Integer = &H14
 Private Const DISP_E_OVERFLOW As Long = &H8002000A
@@ -191,7 +196,7 @@ Select Case VT
         CopyMemory pArray, ByVal UnsignedAdd(VarPtr(Value), 8), PTR_SIZE
         CopyMemory VT, ByVal VarPtr(Value), 2
         If (VT And VT_BYREF) = VT_BYREF Then CopyMemory pArray, ByVal pArray, PTR_SIZE
-        If pArray <> NULL_PTR Then CopyMemory pvData, ByVal UnsignedAdd(pArray, 12), PTR_SIZE
+        If pArray <> NULL_PTR Then CopyMemory pvData, ByVal UnsignedAdd(pArray, SA_PVDATA_OFFSET), PTR_SIZE
         If pvData <> NULL_PTR Then
             Result = stub_sqlite3_bind_blob(PropHandle, Index, pvData, (UBound(Value) - LBound(Value)) + 1, SQLITE_TRANSIENT)
         Else
@@ -239,7 +244,7 @@ If IsArray(Value) Then
         Select Case VarType(Value)
             Case (vbArray + vbLong), (vbArray + vbInteger), (vbArray + vbByte)
                 If VarType(Value) = (vbArray + vbLong) Then
-                    CopyMemory pvData, ByVal UnsignedAdd(pArray, 12), PTR_SIZE
+                    CopyMemory pvData, ByVal UnsignedAdd(pArray, SA_PVDATA_OFFSET), PTR_SIZE
                 Else
                     Dim ArrInt32() As Long
                     ReDim ArrInt32(LBoundValue To UBoundValue) As Long
@@ -249,7 +254,7 @@ If IsArray(Value) Then
                 Flags = SQLITE_CARRAY_INT32
             Case (vbArray + vbDecimal), (vbArray + vbCurrency), (vbArray + VT_I8)
                 If VarType(Value) = (vbArray + VT_I8) Then
-                    CopyMemory pvData, ByVal UnsignedAdd(pArray, 12), PTR_SIZE
+                    CopyMemory pvData, ByVal UnsignedAdd(pArray, SA_PVDATA_OFFSET), PTR_SIZE
                 Else
                     Dim ArrInt64() As Currency
                     ReDim ArrInt64(LBoundValue To UBoundValue) As Currency
@@ -265,7 +270,7 @@ If IsArray(Value) Then
                 End If
                 Flags = SQLITE_CARRAY_INT64
             Case (vbArray + vbDouble)
-                CopyMemory pvData, ByVal UnsignedAdd(pArray, 12), PTR_SIZE
+                CopyMemory pvData, ByVal UnsignedAdd(pArray, SA_PVDATA_OFFSET), PTR_SIZE
                 Flags = SQLITE_CARRAY_DOUBLE
             Case (vbArray + vbString)
                 Dim ArrText() As LongPtr, Ptr As LongPtr, Size As Long, lpMemText As LongPtr
@@ -292,7 +297,7 @@ If IsArray(Value) Then
                 For i = LBoundValue To UBoundValue
                     CopyMemory pArray, ByVal UnsignedAdd(VarPtr(Value(i)), 8), PTR_SIZE
                     If pArray <> NULL_PTR Then ' Never VT_BYREF
-                        CopyMemory pBlob, ByVal UnsignedAdd(pArray, 12), PTR_SIZE
+                        CopyMemory pBlob, ByVal UnsignedAdd(pArray, SA_PVDATA_OFFSET), PTR_SIZE
                         If pBlob <> NULL_PTR Then
                             cBytes = (UBound(Value(i)) - LBound(Value(i))) + 1
                             lpMemBlob = HeapAlloc(hHeap, 0, cBytes)

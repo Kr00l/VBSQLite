@@ -148,17 +148,23 @@ Public Function SQLiteFunctionLowerUpper(ByVal pCtx As Long, ByVal cArg As Long,
 If cArg = 1 Then
     Dim pValue As LongPtr
     CopyMemory pValue, ByVal pArgValue, PTR_SIZE
-    Dim Text As String, cbText As Long
-    cbText = stub_sqlite3_value_bytes16(pValue)
-    If cbText > 0 Then
-        If stub_sqlite3_user_data(pCtx) = 0 Then
-            Text = LCase$(SQLiteUTF16PtrToStr(stub_sqlite3_value_text16(pValue), cbText \ 2))
+    Dim Ptr As LongPtr
+    Ptr = stub_sqlite3_value_text16(pValue)
+    If Ptr <> NULL_PTR Then
+        Dim Text As String, cbText As Long
+        cbText = stub_sqlite3_value_bytes16(pValue)
+        If cbText > 0 Then
+            If stub_sqlite3_user_data(pCtx) = 0 Then
+                Text = LCase$(SQLiteUTF16PtrToStr(Ptr, cbText \ 2))
+            Else
+                Text = UCase$(SQLiteUTF16PtrToStr(Ptr, cbText \ 2))
+            End If
+            stub_sqlite3_result_text16 pCtx, StrPtr(Text), -1, SQLITE_TRANSIENT
         Else
-            Text = UCase$(SQLiteUTF16PtrToStr(stub_sqlite3_value_text16(pValue), cbText \ 2))
+            stub_sqlite3_result_text16 pCtx, StrPtr(""), 0, SQLITE_TRANSIENT
         End If
-        stub_sqlite3_result_text16 pCtx, StrPtr(Text), -1, SQLITE_TRANSIENT
     Else
-        stub_sqlite3_result_text16 pCtx, StrPtr(""), 0, SQLITE_TRANSIENT
+        stub_sqlite3_result_null pCtx
     End If
 End If
 End Function
@@ -179,13 +185,20 @@ If cArg = 2 Then
         stub_sqlite3_result_error_toobig pCtx
         Exit Function
     End If
-    Dim szPattern As String, szString As String
-    szPattern = SQLiteUTF8PtrToStr(stub_sqlite3_value_text(pValue(0)), stub_sqlite3_value_bytes(pValue(0)))
-    szString = SQLiteUTF8PtrToStr(stub_sqlite3_value_text(pValue(1)), stub_sqlite3_value_bytes(pValue(1)))
-    If TextCompareLike(szString, szPattern) Then
-        stub_sqlite3_result_int pCtx, 1
+    Dim Ptr_0 As LongPtr, Ptr_1 As LongPtr
+    Ptr_0 = stub_sqlite3_value_text(pValue(0))
+    Ptr_1 = stub_sqlite3_value_text(pValue(1))
+    If Ptr_0 <> NULL_PTR And Ptr_1 <> NULL_PTR Then
+        Dim szPattern As String, szString As String
+        szPattern = SQLiteUTF8PtrToStr(Ptr_0, stub_sqlite3_value_bytes(pValue(0)))
+        szString = SQLiteUTF8PtrToStr(Ptr_1, stub_sqlite3_value_bytes(pValue(1)))
+        If TextCompareLike(szString, szPattern) Then
+            stub_sqlite3_result_int pCtx, 1
+        Else
+            stub_sqlite3_result_int pCtx, 0
+        End If
     Else
-        stub_sqlite3_result_int pCtx, 0
+        stub_sqlite3_result_null pCtx
     End If
 End If
 End Function
